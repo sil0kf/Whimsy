@@ -38,6 +38,21 @@ by method/field name when they disagree.
    why it must not be "simplified" away from the surrounding lines
    alone. Keep comments short and factual — no chain-of-thought dumps.
 
+## GitHub and releases (since 0.8.55)
+
+- Source is published at https://github.com/sil0kf/Whimsy (GPL-3.0). The PC
+  copy `~/MCode/0.8.3` is a git repo (`main`, SSH remote, SHA-256 object
+  format — the GitHub repo was created that way, recreate with
+  `git init --object-format=sha256` if `.git` is ever rebuilt).
+- `Изменения.txt` is owner-only: it stays on disk but is gitignored and
+  must never be committed.
+- Built `.mtp` artifacts are not committed either (gitignored); they are
+  published as GitHub Release assets.
+- **Releases are made only when the owner says so** (e.g. "делай релиз"):
+  then sync sources to the phone, build the `.mtp` with Margy Code, tag
+  `v<version>`, push, and create/update the GitHub Release for that tag
+  with the `.mtp` attached. Never publish a release unprompted.
+
 ## 0. Quick start: build / install / verify
 
 1. Build (ECJ + d8 compiler on the MargyCode host): `margyt_plugin_build(folder="/storage/emulated/0/MCode/jdk17.whimsy")`

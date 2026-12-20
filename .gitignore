@@ -5,5 +5,7 @@
 
 # Local build/temp output
 *.tmp.*
+# Owner-only latest-version summary — kept on disk, never tracked
+Изменения.txt
 __pycache__/
 .DS_Store
