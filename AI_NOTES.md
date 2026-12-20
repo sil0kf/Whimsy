@@ -5,10 +5,11 @@ A MargyT plugin: weather overlay on top of TikTok (snow/rain/thunderstorm/fog/au
 This file lives in the plugin (repository) root folder. There is no single
 canonical absolute path: anyone can clone/download this project anywhere
 (PC, laptop, phone), and the build works from whatever folder holds these
-files — below it is called **`<plugin-folder>`**. To build or install, copy
-the whole folder to the Android device (any path works, e.g. shared storage)
-and pass that device path to the build tools. Do not look for sources inside
-the MargyT app's private workspace.
+files — below it is called **`<plugin-folder>`**. Editing the code never
+requires copying anything anywhere (see "Editing vs. building" below);
+copying the folder to an Android device is only a step of the on-device
+build, and then any path works (e.g. shared storage). Do not look for
+sources inside the MargyT app's private workspace.
 Line numbers below (`~nnn`) are approximate anchors from older revisions — locate code
 by method/field name when they disagree.
 
@@ -43,6 +44,28 @@ by method/field name when they disagree.
    why it must not be "simplified" away from the surrounding lines
    alone. Keep comments short and factual — no chain-of-thought dumps.
 
+## Editing vs. building — always ask about the build environment
+
+- **Editing code needs no copying.** When asked to add/change something,
+  just edit the sources in this folder (the checkout you are working in)
+  and update `history.txt` + this file in the same change. Do not mirror,
+  sync or copy the project anywhere by default.
+- **Building is a separate, optional step.** Before building/testing,
+  ask the user which setup they have:
+  1. *Android device with ADB + Margy Code* — the reference route. Copy
+     the folder to the device (any path), build/install with the Margy
+     Code tools below. Only this route produces the `.mtp` exactly as
+     the MargyT host expects it.
+  2. *No device / no ADB* — the AI may still compile-check (and even try
+     to assemble an `.mtp`) locally with its own ECJ/d8/Android SDK
+     toolchain, but warn the user: a home-built package may be assembled
+     differently from the Margy Code build and may not load or behave
+     correctly in MargyT. Treat a local build as a syntax/packaging
+     sanity check, not a substitute for the Margy Code build, unless it
+     was verified on a real device.
+- Never install into TikTok or publish a release unless the user asks
+  for that step specifically.
+
 ## GitHub and releases (since 0.8.55)
 
 - Upstream source: https://github.com/sil0kf/Whimsy (GPL-3.0), branch `main`.
@@ -63,10 +86,10 @@ by method/field name when they disagree.
 
 ## 0. Quick start: build / install / verify
 
-0. Starting from a fresh clone: work in the clone folder. To build/install
-   you need the MargyT host app ("Margy Code") on an Android device; copy
-   the whole plugin folder there (any path) and use that device path as
-   `<plugin-folder>` below. You do not need the maintainer's folder layout.
+0. Starting from a fresh clone: work in the clone folder; no copying is
+   needed to edit code. Only for the on-device build route (see "Editing
+   vs. building" above) copy the whole plugin folder to the Android
+   device (any path) and use that device path as `<plugin-folder>` below.
 1. Build (ECJ + d8 compiler on the Margy Code host): `margyt_plugin_build(folder="<plugin-folder-on-device>")`
    → file `jdk17.whimsy.mtp` next to the sources. An `.mtp` always contains exactly
    3 entries: `manifest.json`, `classes.dex`, `icon.png`.
