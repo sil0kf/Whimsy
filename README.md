@@ -16,10 +16,30 @@ Current version: **0.8.55** (see `manifest.json` and `history.txt`).
 
 ## Building
 
-Whimsy is built as a MargyT plugin (`.mtp` package containing `manifest.json`,
-`classes.dex` and `icon.png`) with the Margy Code toolchain on the phone
-(ECJ + d8, Java 8 syntax only). The `.mtp` artifact is not kept in this
-repository; it is rebuilt from sources on every release.
+Editing the sources needs no copying anywhere — just change the code in
+your clone. Building is a separate step, and the reference build happens
+on an Android device:
+
+1. You need the MargyT host app ("Margy Code") on an Android device with
+   TikTok. Copy the whole plugin folder there — any path works — and use
+   that device path below.
+2. Build with `margyt_plugin_build(folder="<folder-on-device>")`. This
+   compiles the Java 8 sources (ECJ + d8) and produces `jdk17.whimsy.mtp`
+   next to the sources — a package of exactly `manifest.json`,
+   `classes.dex` and `icon.png`.
+3. Installing is optional and separate: `margyt_plugin_install(...)`
+   builds and loads the plugin into the running TikTok, after which
+   TikTok must be restarted (`margyt_restart`) for the new classes to
+   take effect.
+
+No device handy? An AI assistant can compile-check or even assemble an
+`.mtp` locally with its own ECJ/d8/Android SDK toolchain, but treat that
+as a sanity check only: a home-built package may be assembled
+differently from the Margy Code build and may not load correctly in
+MargyT.
+
+Built `.mtp` files are not kept in this repository; they are rebuilt
+from sources and published as GitHub Release assets for tagged versions.
 
 ## Layout
 
@@ -30,6 +50,7 @@ java/jdk17/whimsy/     plugin sources (Plugin, SnowView, Config, L10n, Presets, 
 sounds/                bundled sound samples
 history.txt            version changelog, newest first
 AI_NOTES.md            design/developer notes for humans and AIs modifying the plugin
+AI/                    reference docs (MargyT plugin format, see AI/plugins.md)
 ```
 
 ## License
