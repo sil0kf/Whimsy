@@ -30,7 +30,6 @@ java/jdk17/whimsy/     plugin sources (Plugin, SnowView, Config, L10n, Presets, 
 sounds/                bundled sound samples
 history.txt            version changelog, newest first
 AI_NOTES.md            design/developer notes for humans and AIs modifying the plugin
-Изменения.txt          summary of the latest version's changes (Russian)
 ```
 
 ## License

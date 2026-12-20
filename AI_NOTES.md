@@ -2,8 +2,13 @@
 
 A MargyT plugin: weather overlay on top of TikTok (snow/rain/thunderstorm/fog/aurora/drones)
 + tap bursts and a finger trail (particles/lightning/fog/ring/explosion effects).
-Canonical source folder: **`/storage/emulated/0/MCode/jdk17.whimsy/`** (shared storage, folder `MCode`).
-There is no copy in the app's private workspace anymore — do not look there.
+This file lives in the plugin (repository) root folder. There is no single
+canonical absolute path: anyone can clone/download this project anywhere
+(PC, laptop, phone), and the build works from whatever folder holds these
+files — below it is called **`<plugin-folder>`**. To build or install, copy
+the whole folder to the Android device (any path works, e.g. shared storage)
+and pass that device path to the build tools. Do not look for sources inside
+the MargyT app's private workspace.
 Line numbers below (`~nnn`) are approximate anchors from older revisions — locate code
 by method/field name when they disagree.
 
@@ -40,25 +45,32 @@ by method/field name when they disagree.
 
 ## GitHub and releases (since 0.8.55)
 
-- Source is published at https://github.com/sil0kf/Whimsy (GPL-3.0). The PC
-  copy `~/MCode/0.8.3` is a git repo (`main`, SSH remote, SHA-256 object
-  format — the GitHub repo was created that way, recreate with
-  `git init --object-format=sha256` if `.git` is ever rebuilt).
-- `Изменения.txt` is owner-only: it stays on disk but is gitignored and
-  must never be committed.
-- Built `.mtp` artifacts are not committed either (gitignored); they are
-  published as GitHub Release assets.
-- **Releases are made only when the owner says so** (e.g. "делай релиз"):
-  then sync sources to the phone, build the `.mtp` with Margy Code, tag
-  `v<version>`, push, and create/update the GitHub Release for that tag
-  with the `.mtp` attached. Never publish a release unprompted.
+- Upstream source: https://github.com/sil0kf/Whimsy (GPL-3.0), branch `main`.
+  A local checkout is a plain git clone of it, wherever it lives on disk —
+  no path is special. (This upstream repo uses the SHA-256 object format;
+  if you rebuild `.git` from scratch for it, use
+  `git init --object-format=sha256`.)
+- Local-only files are not tracked: `.gitignore` excludes built artifacts
+  (`*.mtp`, `*.dex`) and the maintainer's `Изменения.txt` summary. Never
+  commit those; keep your own local notes out of the repo too.
+- Published `.mtp` builds are distributed as GitHub Release assets on the
+  tagged release, not as files in the tree.
+- **Releases are made only on the maintainer's explicit request**: then
+  sync sources to the build device, build the `.mtp`, tag `v<version>`,
+  push, and create/update the GitHub Release for that tag with the `.mtp`
+  attached. Never publish a release unprompted. Forks may release their
+  own way.
 
 ## 0. Quick start: build / install / verify
 
-1. Build (ECJ + d8 compiler on the MargyCode host): `margyt_plugin_build(folder="/storage/emulated/0/MCode/jdk17.whimsy")`
+0. Starting from a fresh clone: work in the clone folder. To build/install
+   you need the MargyT host app ("Margy Code") on an Android device; copy
+   the whole plugin folder there (any path) and use that device path as
+   `<plugin-folder>` below. You do not need the maintainer's folder layout.
+1. Build (ECJ + d8 compiler on the Margy Code host): `margyt_plugin_build(folder="<plugin-folder-on-device>")`
    → file `jdk17.whimsy.mtp` next to the sources. An `.mtp` always contains exactly
    3 entries: `manifest.json`, `classes.dex`, `icon.png`.
-2. Install: `margyt_plugin_install(folder="/storage/emulated/0/MCode/jdk17.whimsy")` — builds, puts
+2. Install: `margyt_plugin_install(folder="<plugin-folder-on-device>")` — builds, puts
    the plugin into the running TikTok and switches it on.
 3. **After installing changed code, almost always run `margyt_restart`** — classes of the
    already loaded plugin stay stale until the TikTok process restarts (a "Restart needed"
@@ -67,23 +79,17 @@ by method/field name when they disagree.
 4. UI check: `margyt_settings_open` → Plugins tile → Whimsy card → the host settings
    sheet slides up from the bottom.
 5. Syntax: **Java 8 only** (lambdas and method references are OK; `var`, switch
-   expressions, sealed types are not). The compiler is ECJ on the phone; errors come back as text.
+   expressions, sealed types are not). The compiler is ECJ on the Android device; errors come back as text.
 
 ## 1. Files
 
 ```
-MCode/jdk17.whimsy/
+<plugin-folder>/            (repository root; any name/path on any machine)
   manifest.json          id, name, version, author, description, entry, min_api
   icon.png               PNG RGBA 256x256 (MargyT limit: icon <= 1 MiB!)
   jdk17.whimsy.mtp       built artifact (not a source; rebuilt by the builder)
   AI_NOTES.md            this file (NOT packed into .mtp — see Rules above)
   history.txt            version changelog, newest first (NOT packed into .mtp; maintain on every change)
-  WhimsySaves/<dd.mm.yy>/<n>/  manual backups (ready .mtp + source zip in one
-                         numbered folder per backup, e.g. MCode/WhimsySaves/
-                         12.12.26/1/); each new backup goes into the NEXT free
-                         number for that date — never overwrite/reuse an
-                         existing numbered folder; make a backup only when it can help or
-                         on substantial changes, not on every build (owner rules, 2026-12-12)
   java/jdk17/whimsy/
     Plugin.java          entry point, settings registration, lifecycle, user presets UI, service dialog
     SnowView.java        all rendering and physics of snow/rain/bursts
@@ -92,9 +98,9 @@ MCode/jdk17.whimsy/
     Presets.java         user preset storage/encoding/snapshot/apply logic
 ```
 
-Dated snapshot folders (`MCode/10.12.26/` etc.) may be created next to the plugin folder
-on request (a `.mtp` copy and/or source zip); one existed historically but is not present
-right now and stale snapshots must be recreated, never trusted as current.
+Local dated snapshot folders next to the plugin folder are a maintainer-local
+backup habit, not part of the project layout — recreate any you need locally;
+stale snapshots must never be trusted as current sources.
 
 ## 2. Manifest (manifest.json)
 
@@ -621,7 +627,7 @@ rule hid the Sounds row whenever the pet was off (fixed in 0.7.1). Section/row m
   keep touch-push/twinkle support. Star weathers (since 0.8.11/0.8.13,
   from the two StarsEffect reference videos — keep them separate):
   Rainbow stars (`mode==9`) = sparse filled pastel five-pointed stars
-  (kind 13); measured from `MCode/stars/Rainbow_stars.mp4` in 0.8.28:
+  (kind 13); measured from the `Rainbow_stars.mp4` reference video in 0.8.28:
   ALL stars fall at a uniform ~79% of screen height/s regardless of
   size (`vy` is set from the view height at spawn — the pre-0.8.28
   size-based slow drift was ~20x slower than the video), diameter
@@ -632,7 +638,7 @@ rule hid the Sounds row whenever the pet was off (fixed in 0.7.1). Section/row m
   0.1° (perfectly vertical — no conflict with the owner's rule).
   Star rain (`mode==10`) = dense fast fall of mostly outlined stars
   (kind 14, filled 13 every fourth), measured from
-  `MCode/stars/Star_rain.mp4` in 0.8.28: sizes skewed small
+  the `Star_rain.mp4` reference video in 0.8.28: sizes skewed small
   (median ~3.5% of screen width, largest ~9%), fall speed a random
   13–22% of screen height/s for every star since 0.8.29 (the video's
   size→speed correlation was deliberately dropped: Size purely visual),
