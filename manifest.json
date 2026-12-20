@@ -1,0 +1,10 @@
+{
+  "id": "jdk17.whimsy",
+  "name": "Whimsy",
+  "name_ru": "Whimsy",
+  "version": "0.8.55",
+  "author": "DeepSeek & @openjdk17",
+  "description": "Adds customizable snow and rain effects with interactive particle bursts.",
+  "entry": "jdk17.whimsy.Plugin",
+  "min_api": 5
+}

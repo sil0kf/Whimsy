@@ -1,0 +1,1828 @@
+# Whimsy (jdk17.whimsy) changelog
+# History starts HERE (0.4.3). Earlier history was intentionally discarded
+# on 2026-12-10 at the owner's request and is not kept in this file.
+# Newest entry first. Every version bump or notable change MUST add an entry
+# here in the same change (see Rules in AI_NOTES.md). Keep entries short:
+# version, date, only the most important additions/fixes, and the name of
+# the AI model that made the change (e.g. "- Model: Muse Ember 1.1 Free").
+
+## 0.8.55 — 2026-12-16
+- Atomic sound-cache writes (borrowed from GiftBubbles'
+  GiftStore, studied read-only from OtherPlugins): bank and
+  URL-sound files are now written to a uniquely named tmp
+  file in the cache dir and renamed over the target, so a
+  process death mid-write can no longer leave a truncated
+  cache file that bankFileIfReady would serve forever;
+  stale .tmp. files are cleaned up on the next write.
+  Prepared in source only — NOT built/installed on the phone
+  yet (owner instruction; Margy Code build happens later).
+- Companion app API toggle (in the service dialog, owner
+  request — kept hidden there until a companion app exists, it
+  was briefly placed in Config): starts the existing loopback
+  dev socket (127.0.0.1:27183, same execDevCommand protocol:
+  ping/dump/set/get/weather/stars/burst/shake/presetcheck)
+  without enabling the file command channel, so a separate
+  Whimsy companion app on the same device can read/write
+  settings. Off by default.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.54 — 2026-12-16
+- Hold-Profile account-switch feature REMOVED entirely (owner
+  request): settings toggle, pref load, preset slot 51 (kept
+  unused), long-press handling in the window callback, profile
+  tab capture and the synthetic-tap switcher helpers are gone;
+  L10n keys 301-302 kept unused like other removed features.
+  A long-press on Profile now behaves as a normal press.
+- Wording scrub (owner request): the service dialog is no
+  longer named as such in docs, comments or changelog —
+  referred to as "service dialog" throughout.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.53 — 2026-12-16
+- Arena.ai review round 2 applied (per-mode snapshots + FPS
+  stepping, reviewed from a fresh chat on the phone):
+  snapshots now sync continuously but only when values
+  actually changed (sync*IfChanged in applyPerModeSnapshots),
+  so slider tweaks survive a preset applied before the next
+  mode switch; dedicated _init marker keys replace sentinel
+  detection (legacy sentinels still recognized); a preset
+  landing before the first load no longer leaves the flag
+  dangling; snapshot errors are logged (throttled) instead of
+  swallowed. FPS steppers: counters wrap (no int overflow),
+  dt clamp scales with skip (no slow-motion at low refresh),
+  frozen frames reset the step clocks (no unfreeze jump),
+  first stepped frame gets a real dt. Uniform factory
+  defaults for unconfigured modes kept per owner spec.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free),
+  review by Gemini via arena.ai (phone chat, /sdcard/MCode/txt/1)
+
+## 0.8.52 — 2026-12-15
+- Frame rate split (owner request): the global "Frame rate"
+  row is renamed "Weather FPS" and now hides together with
+  the rest of the Weather section when Weather is off.
+  Tap particles and Typing each get their own FPS choice
+  (burstfps/typingfps prefs, not in presets): burst-pool
+  particles are flagged by origin (btyping) and stepped with
+  their own dt in the shared burst loop. Typing effects that
+  use other systems (bolts/fog/rings/explosions/glass) keep
+  the weather cadence.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.51 — 2026-12-15
+- Arena.ai code review applied (zone suppression cluster):
+  the 50%-height player gate dropped every look with the
+  comments panel open (player shrunk to ~30% height), freezing
+  stale full-size zones over the panel/sides — gate now also
+  accepts shrunk players (>=85% width, >=20% height, >=40%
+  on-screen). pictureGoodAt is no longer bumped before
+  validation (only validated content detections refresh it);
+  the player box got its own pbGoodAt freshness and serves as
+  fallback whenever the frame is stale, not only when absent.
+  Envelope snap-resets on >30% area shrink (comments open /
+  aspect change) instead of latching 2.5 s, and NaN/inverted
+  boxes are rejected before they can poison the envelope.
+  overPicture reads a per-frame cached clock instead of
+  calling uptimeMillis per particle.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free),
+  review by Gemini 3.8 Flash via arena.ai (phone chat)
+
+## 0.8.50 — 2026-12-15
+- REAL root cause of finger particles in the top-left corner
+  (still present after 0.8.47-0.8.49 touch-coord fixes):
+  drawSprite composed its matrix with post* ops in the wrong
+  order — post prepends (M' = Op*M), so the centre translate
+  ended up innermost and the sprite centre landed at
+  scale*(cx,cy) instead of (cx,cy). Invisible for weather
+  (scale ~1), fatal for burst Particles/Bubbles (scale ~0.3:
+  drawn pulled toward the origin by (1-scale)*pos = the
+  top-left corner); Confetti unaffected (direct canvas
+  translate). Fixed by switching to pre* ops (same sequence),
+  building T*R*S*T(-o) as intended. Weather sprites now also
+  draw at their true array positions at scale!=1.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.49 — 2026-12-15
+- Touch particles STILL spawned in the top-left corner after
+  0.8.48 (owner report): the decor-relative offset itself is
+  wrong on device (decor location is not the window-coords
+  origin there). Window-path touch coords are now computed
+  from MotionEvent RAW (screen) coordinates minus this view's
+  fresh screen location — no decor involved at all. The
+  stars dump gained tOff=/trail=/down=/drag= diagnostics
+  (last offset sample, last trail spawn point, lead pointer
+  coords) to verify on device.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.48 — 2026-12-15
+- Touch particles still spawned in the top-left corner after
+  the 0.8.47 dedup (owner report, Particles/Bubbles trail
+  drags): root cause is the 0.8.4-era touch-offset CACHE —
+  one sample taken during a startup/window animation after
+  the reset restart poisoned every window-path drag coord
+  until the next layout change. 0.8.1 and 0.7.31 (checked in
+  WhimsySaves, read-only) computed the offset fresh on every
+  event; the cache is removed, restoring per-event sampling
+  (the parent-chain walk is cheap at this depth). The 0.8.47
+  single-source DOWN burst + sanity clamp stay.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.47 — 2026-12-15
+- Touch particles spawning in the top-left corner instead of
+  under the finger (owner report after a settings reset):
+  touches are tracked twice (window callback feeds MOVEs —
+  dispatch only sees DOWN once a child accepts — dispatch
+  overwrites Pt with exact local coords), and BOTH paths
+  spawned DOWN bursts; the window-path burst used a cached
+  window offset that was sampled mid-animation after the
+  reset restart and never refreshed. Fixes: DOWN bursts now
+  spawn only from the dispatch path, the offset cache is
+  invalidated on every ACTION_DOWN, and implausible offsets
+  (>500px) are rejected instead of cached.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.46 — 2026-12-15
+- Rainbow stars size bug fixed: its spawn read cfg.mainSize
+  directly (the 0.8.32 lock only changed the unused helper),
+  so the snow size slider resized Rainbow stars too. Spawn
+  now uses effectiveMainSize() (locked 100 in mode 9).
+- Snow calmed (owner: still flew everywhere): wind drift
+  x0.5 and sway x0.55 for snow, and snow no longer receives
+  the finger-velocity shove from touch-push (proximity spring
+  stays). Always-down + size-coupled speed unchanged.
+- Per-weather and per-effect settings (owner request): each
+  weather mode remembers its own alpha/count/mainsize/wind/
+  weatherSpeed/colour/twinkle/gusts/tiltWind/touchPush/
+  overVideo; each burst effect its count/size/speed/alpha/
+  force/gravity/colour/shape/behaviour; each typing effect
+  its size/speed/count/colour. Switching loads that mode's
+  snapshot (factory defaults if never configured — other modes
+  start standard, then keep your tweaks); current setup is
+  seeded as the current mode's baseline. Presets still apply
+  wholesale and become the current mode's snapshot.
+- Density stays unlocked in star modes (0.8.44 decision kept;
+  verified size does not depend on it — perceived shrinking at
+  low density is the skewed size distribution + fewer large
+  stars, measured median/max rad unchanged).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.45 — 2026-12-15
+- Snow physics restored to 0.8.1 (owner: it looked better
+  and flew differently): fall speed grows with each flake's
+  own size again (vy = (9 + size*4.2) * rand * weatherSpeed —
+  small flakes drift, big ones fall fast), wind applies at
+  full strength to snow sway movement. The enlarged 0.8.42
+  size range and always-straight-down behaviour stay.
+- Video-edge margin 24dp -> 4dp (suppression test and canvas
+  clip): particles come right up to the frame again like in
+  0.7.31 (WhimsySaves 12.12.26/5, checked read-only), instead
+  of leaving black bands around the video. The per-edge
+  envelope + clip cover the animation-lag the margin was for.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.44 — 2026-12-15
+- Star modes re-locked per owner request: Particle size fixed
+  at 240 in Star rain and 100 in Rainbow stars (rows hidden
+  again), and Density UNLOCKED in both star modes (slider
+  effective again, 1.6x count in Star rain as before; stored
+  density untouched). Wind gusts / tilt wind stay hidden.
+- AI_NOTES audited against the fresh code (star locks, snow
+  always-down + size range, per-edge envelope, player-box
+  fallback zones, clamp guard, front-activity gate, debug
+  "Show all settings"), and a new Rule 5 added there: comment
+  code concisely so other AIs understand what each block does
+  and why.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.43 — 2026-12-15
+- TEMPORARY (owner request): Particle size adjustable again
+  in Star rain and Rainbow stars — the Particle size row is
+  back in both modes and effectiveMainSize() returns the
+  stored slider (was locked at 120/86 in 0.8.31-0.8.42).
+  Density stays locked at 150 and hidden in modes 9/10, as do
+  Wind gusts / Wind from phone tilt. To revert, restore the
+  120/86 returns in effectiveMainSize and MAINSIZE_TITLE in
+  the star-mode hide block.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.42 — 2026-12-15
+- Weather reappears ~1 look after feed -> profile instead of
+  up to 3 s: when a look finds no player, no media and no
+  really-shown player_view anywhere (finger up), stale feed
+  zones are cleared immediately (mid-playback hiccups keep
+  zones because the playing player_view is shown).
+- Snow: always falls straight down now — the rain direction
+  setting no longer applies to it (it flew up/sideways/
+  diagonally with rainDir=4 on the owner's device); the Fall
+  direction row hides for snow mode. Flake size range raised
+  (median ~3.0dp -> ~4.7dp at size 100) — read as tiny specks
+  even at max size on device.
+- Letterbox bars and comments panel get weather again:
+  the player-box zone/clip hole now applies ONLY when no
+  frame was detected (it blocked the bars and the panel
+  whenever player_view spanned them); the effective frame
+  is picture union the fresh adapted-wrapper box (bottom
+  still clamp-cut); comments clamp guard lowered 35% -> 15%
+  of height (real panels here start ~30% down — the 0.8.37
+  guard rejected them); findContentLeaf prefers a real
+  surface/texture leaf over a full-size poster ImageView
+  (shrunk comments-open surface now detected correctly).
+- Service dialog gains a "Show all settings" switch: every
+  conditionally hidden row becomes visible (secret categories
+  stay gated by their own toggles, but their inner hidden
+  rows show too when the category is enabled).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.41 — 2026-12-15
+- "Video check interval" slider (lookinterval, 100-2000 ms)
+  moved from the Config section back to Weather (after
+  Weather speed), where it lived up to 0.7.x. 0.8.8 had moved
+  it to Config during the settings re-sort and the owner
+  could no longer find it ("disappeared"). Same pref key and
+  value (522 ms on the owner's device), no behaviour change.
+  Found by scanning WhimsySaves (0.6.37/0.7.3: in Weather,
+  right after Wind; 0.8.16+: in Config) — saves untouched,
+  read-only.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.40 — 2026-12-15
+- Fix the 0.8.39 canvas clip: two overlapping holes in ONE
+  even-odd path count as filled in their overlap (outer +
+  2 holes = odd), so the picture/player overlap region was
+  never excluded and stars still showed over the video on
+  device. The clip is now two sequential clipPath calls
+  (intersected), excluding both zones correctly.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.39 — 2026-12-15
+- Hard guarantee against stars over the video: the weather
+  loop now runs under a canvas clip (even-odd hole) cut out
+  of the picture + player-box zones (same rects and 24dp
+  margin as overPicture, same 3 s freshness gate), restored
+  before the burst loop so tap/trail burst particles stay
+  unclipped as before. Logic-level suppression (continue)
+  remains as the fast path; the clip covers whatever timing
+  hole let a few weather glyphs paint over the video on
+  some clips (measured: ~5-15 stars/frame on affected
+  videos despite fresh full-coverage zones in snapshots).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.38 — 2026-12-15
+- Remaining stars-over-video leaks root-caused on device
+  (independent code review + measurements): after a >=2 s
+  detection gap, the zone union REPLACED the envelope with
+  the instantaneous box; when that first post-gap look landed
+  mid-animation (horizontal photo slide, activity slide-in),
+  the box was shifted (e.g. left edge ~400), uncovering a
+  whole strip at all heights — the left-side leaks under the
+  snow button and the left-top pile-up. Zones are now a
+  PER-EDGE envelope with 2.5 s decay (each edge keeps its most
+  extreme recent value, then relaxes to the settled box), for
+  both picture and player box; a fresh instance also fails
+  closed (draws nothing) until its first look() instead of
+  drawing everything with zeroed zones. The 0.8.35-0.8.37
+  builds were diagnostics (maxGap/draw counters/clamp guard)
+  on the way here. Particle positions were measured uniform
+  throughout — no corner spawn bias exists.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.37 — 2026-12-15
+- Diagnostics build: draw-path counters (clamp frames,
+  union resets) in the stars dump; comments clamp now
+  requires panelTop >= 35% of height and the player-box zone
+  is clipped to the clamped bottom instead of skipped.
+  Measured: clamp frames = 0 on the feed (clamp innocent).
+
+## 0.8.36 — 2026-12-15
+- Diagnostics build: per-frame draw counters (drawsMax,
+  last-drawn ring) in the stars dump.
+
+## 0.8.35 — 2026-12-15
+- Diagnostics build: maxGap (worst zone age at draw instants)
+  in the stars dump. Measured 554 ms max on the feed in
+  steady state (expiry innocent there).
+
+## 0.8.34 — 2026-12-15
+- Root cause of the remaining stars-over-video leaks found on
+  device: strict player detection (alpha >= 0.99) fails for
+  up to 20 s stretches on some videos (measured picAge=20386
+  with zones expired, so everything drew everywhere).
+  look() now falls back to a relaxed tier (really shown,
+  alpha >= 0.4, on active page, mostly on-screen player_view)
+  that keeps zones fresh; strict detection stays primary.
+  largestMedia relaxed the same way (alpha >= 0.4 instead of
+  fullyShown). The stars dump gained dbgRA= (alpha of the
+  last relaxed-tier player) for verification.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.33 — 2026-12-15
+- Remaining stars-over-video leaks fixed (owner reports:
+  Rainbow below mid-video, Star rain on the left under the
+  snow button and at the bottom): measured live via the new
+  pic=/pb= dump fields, TikTok animates the player during
+  feed swipes and slide transitions, so instantaneous zone
+  rects shrink/shift for a few hundred ms (pic bottom
+  2020 -> 1797 -> 1474 within seconds) and stars leaked over
+  the exposed edges. Suppression zones are now the 2-second
+  temporal union of recent detections (unionPictureRect +
+  player-box union in look()); the comments clamp and the
+  3 s expiry behave as before.
+- Only the front activity's SnowView draws now (Plugin.
+  frontActivity gate in onDraw, cleared drawing): on
+  translucent screens (profile drawer, MargyT sheets) the
+  activity underneath stays resumed and used to double-draw
+  the weather — an extra pile of stars, worst in the exposed
+  strip — with possibly stale zones. Particle positions
+  themselves were measured uniform on device (no spawn bias
+  toward any corner in either star mode).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.32 — 2026-12-15
+- Rainbow stars gets the Star rain lock (owner request): size
+  fixed at 86, density fixed at 150, and the Particle size /
+  Density / Wind gusts / Wind from phone tilt rows hidden in
+  mode 9 too (SnowView.effectiveMainSize/effectiveDensity,
+  Plugin.rowVisible; tilt gyro not enabled for 9/10). At size
+  86 the 0.8.30 suppression-radius cap no longer binds, so
+  rainbow glyphs also stop overlapping zone edges.
+- Stars leaking over the video (owner report: Rainbow below
+  mid-video; Star rain left side under the snow button and at
+  the bottom): findCommentsHeader now requires a really shown
+  header — a hidden retained comments panel used to
+  false-positive, clamping the picture zone mid-video AND
+  disabling the player-box zone in overPicture, leaving the
+  lower video unprotected. The `stars` dev dump gained
+  pic=/pb=/clamped= zone rects to verify remaining leaks.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.31 — 2026-12-15
+- Star rain settings locked (owner request): in mode 10 the
+  Particle size row is hidden and size is fixed at 120, the
+  Density row is hidden and density is fixed at 150 (slider
+  maximum; count stays 1.6x = 240). Stored slider values are
+  untouched — other modes keep the user's settings
+  (SnowView.effectiveMainSize/effectiveDensity; dev dump gained
+  effDensity/effMainSize fields). Wind gusts and Wind from
+  phone tilt rows are also hidden in Star rain; they never
+  affected stars (pure-vertical draw ignores `wind`), and the
+  tilt gyro is no longer even enabled in mode 10.
+- Top-right star pile-up investigated on device (dev `stars`
+  snapshots on settings screen, letterbox feed and portrait
+  feed): positions and drawn flags are statistically uniform
+  with no top-right bias and no spawn bug. The dense look is
+  the over-video suppression hiding ~85% of stars on the feed
+  (only the thin top/bottom margins stay visible, fed by the
+  respawn stream from above), the skewed-tiny size mix with
+  halos, and on translucent MargyT screens two SnowViews
+  drawing at once (480 stars).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.30 — 2026-12-15
+- Weather disappearing on non-feed tabs at large particle Size
+  (owner report: few stars despite max Density, Rainbow stars
+  not changing colour by height): picture detection accepted
+  the retained feed fragment's player on other tabs (it stays
+  laid out under the current tab and passes the alpha>=0.05
+  shown test, especially during tab crossfades), refreshing
+  whole-screen suppression zones forever. At large Size the
+  suppression footprint (draw radius + 24dp margin) is so big
+  that almost no particle escapes the zones, and the few that
+  showed were margin slivers (constant pink at the top). Now
+  findPlayer/largestMedia require fullyShown (effective alpha
+  >= 0.99, settled active page only); stale zones then expire
+  after 3 s on tabs without a player as originally intended.
+  Also capped the suppression footprint radius at 30dp (+24dp
+  margin): at Size 400 the full footprint exceeds the video
+  margins, so literally 0/150 particles passed on the feed
+  (measured via the dump's over flag); capped, large particles
+  near zone edges draw again (glyph may overlap the zone edge
+  by the excess over the cap — only at huge sizes).
+  The `stars` dev dump gained rad/hue/over/picAge fields used
+  to measure this (visible 0/150 on feed at Size 400 before,
+  full field on profile after). On the feed itself stars still
+  intentionally avoid the video rect, so at very large sizes
+  only the top/bottom margins can show them.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.29 — 2026-12-15
+- Weather Size is now purely visual (owner request): fall speed
+  no longer grows with a particle's random size in Snow, Leaves
+  and Star rain (Rainbow stars and rain/storm already had
+  size-independent speeds). Previously bigger particles fell
+  faster, so raising particle sizes read as the whole field
+  dollies toward/away from the viewer instead of glyphs simply
+  getting bigger. Speeds are now independent random draws in
+  the same overall ranges (Snow 15-33dp/s, Leaves 16-30dp/s,
+  Star rain 13-22% of screen height/s at speed 100). The Size
+  slider itself (`mainSize`, live-rescaled into `rad`) already
+  only scaled glyphs; per-particle size never touched speed
+  from the slider — the coupling removed here was between the
+  per-particle random size and its own fall speed.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.28 — 2026-12-15
+- Star modes reworked to match the reference videos in
+  `MCode/stars/` (measured frame-to-frame with ffmpeg + tracking
+  on this phone, not eyeballed): Rainbow stars fall at a uniform
+  ~79% of screen height/s at any size (was ~20x slower),
+  diameter ~6% of screen width, hue 305deg at the top easing
+  (smoothstep over frac 0.12..0.92) to ~45deg at the bottom.
+  Star rain: bigger skewed sizes (median ~3.5% width, largest
+  ~9%), fall speed grows with size capped at 24% height/s,
+  density 1.6x the slider count, hue now CYCLES forward
+  ~300deg/s per star (neonHue, quantized 4deg for the filter
+  cache) instead of a static random hue, brightness pulses
+  0.32..1.0x at a per-star rate, and a faint 1.55x halo sprite
+  fakes the video's neon bloom. Both modes stay strictly
+  vertical with rot locked upright (0.8.27) — the videos'
+  random star orientations are intentionally not copied.
+  At the reference defaults (size 100, speed 100) the motion
+  matches the videos; larger slider values scale accordingly.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.27 — 2026-12-15
+- Stars locked upright: modes 9/10 now spawn with rot = 0 and
+  the draw branch forces rot = 0 every frame (was a random
+  static orientation per particle). Random orientations read
+  as tumbling/sideways flight on device even though each star
+  only translated downward (dx = 0 measured in 0.8.26). Star
+  sprites point up at rot = 0. No other motion change.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.26 — 2026-12-15
+- On-device re-verification of the star modes after the owner
+  still saw sideways motion: Developer mode + the new dev
+  command `stars` (per-particle x/y/amp/freq/vr/push snapshot,
+  `SnowView.debugStars()`) plus screenshot pairs. Measured
+  live: Rainbow stars (mode 9) and Star rain (mode 10) both
+  have amp/freq/vr/pushOX/pushOY = 0 for every particle and
+  dx = 0 for every non-respawned particle over ~9-10 s of
+  animation (mode 10 tested with touchPush on, wind 100 and a
+  finger swipe held on screen). The 0.8.25 code was already
+  strictly vertical; the sideways motion seen before was the
+  pre-0.8.23 sway/spin still running from stale classes in the
+  TikTok process (install + restart required after each build).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.25 — 2026-12-15
+- Stars fall purely vertically, guaranteed: Star rain (mode 10)
+  and Rainbow stars (mode 9) no longer move sideways by any path.
+  Spawn now sets amp/freq to zero for both modes (the 0.8.23 draw
+  branch already skipped the snow sway, but the non-zero values
+  were dead code waiting for a regression), the star draw branch
+  only advances y (no spin), and touch-push is exempt for modes
+  9/10 with push offsets zeroed every frame — a finger shove
+  during a feed scroll was the last remaining sideways motion.
+  Snow/leaves behaviour unchanged.
+- Full source check of this folder before copying it over
+  `MCode/jdk17.whimsy`: plugin builds clean, manifest/Plugin
+  versions in sync, L10n table and SoundBank/PetBank counts
+  consistent with their data folders.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.24 — 2026-12-14
+- Profile switch fix after on-device test of 0.8.23: the
+  long-press navigated to Profile but the switcher did not
+  open. Two bugs: (1) findDisplayNameButton could match the
+  USERNAME button by handle (it copies the name on tap, so the
+  "tap" silently did nothing visible); (2) the synthetic tap
+  was dispatched into the decor, where it can be swallowed
+  on the way down. Now: matching requires a visible on-screen
+  non-@ text whose name matches the host profileName OR whose
+  text carries a private-use icon glyph after printable name
+  text in a wide view (lone header icon glyphs excluded);
+  hidden retained fragments are pruned so the in-place path
+  only fires when the profile header is actually on screen.
+  The tap is dispatched straight into the display-name button
+  at local right-edge coordinates (arrow glyph zone), with
+  the decor tap kept only as a fallback when the button does
+  not consume the DOWN event.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.23 — 2026-12-14
+- Profile long-press switch, on-device redo: verified via
+  adb taps + uiautomator dump that BOTH username buttons copy
+  the handle on tap/long-press in this TikTok build, and the
+  account switcher opens from a real touch at the right edge
+  (arrow glyph zone) of the DISPLAY-NAME button above the
+  handle. startProfileSwitch now dispatches a synthetic
+  DOWN/UP touch at that arrow point straight into the decor
+  (openSwitcherInPlace) — performClick has no coordinates and
+  the scored icon search clicked the wrong header icon. The
+  navigate-then-tap fallback reuses the same in-place tap.
+  Dead click-by-text helpers removed.
+- Stars: lateral motion and spin removed entirely (both
+  modes) after on-device screencap pairs showed the residual
+  0.04x sway + tumble still reading as sideways flight; they
+  now translate only downward (touch-push offsets aside).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.22 — 2026-12-14
+- Profile long-press fixed on device (verified live over
+  adb screencaps): the first-match arrow search grabbed a
+  header icon to the right of the username and opened the
+  profile drawer menu instead of the account switcher.
+  clickUsernameSmart now scores every small icon sibling by
+  horizontal gap + vertical-centre distance and clicks the
+  best one (the dropdown arrow immediately right of the
+  nickname); clickable-container fallback only afterwards.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.21 — 2026-12-14
+- Stars no longer drift sideways at all in practice: the
+  remaining sway (0.18x snow sway velocity on Star rain) and
+  the spin (up to 35-45deg/s) still read as chaotic flight on
+  device. Sway cut to 0.04x for Star rain and zero for
+  Rainbow stars; spawn spin cut to +-8deg/s (pastel) and
+  +-12deg/s (star rain) so stars hang mostly upright while
+  falling straight down.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.20 — 2026-12-14
+- Profile long-press switch fixed on device: tapping the
+  username TextView itself copies the username in this
+  TikTok build ("Username copied" toast seen live via adb
+  screencap), it is NOT the switcher trigger. clickUsername
+  Smart now prefers the dropdown arrow sibling / clickable
+  header container, falling back to the text view last.
+  Diagnostics moved from screenLog to diagLog so they land
+  in the diary/dev_log. Verified live over adb: dev channel
+  (file commands in whimsy_dev + dump) works, installed
+  plugin was still 0.8.16 until TikTok process restart.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.19 — 2026-12-14
+- Profile long-press switch opens the account switcher IN
+  PLACE (no profile navigation): the retained own-profile
+  fragment's username header is clicked directly (matched by
+  the host-observed own handle/name via cat.narezany.margyt
+  .Account reflection + top-of-screen Y). The navigate-then
+  -tap flow remains only as a fallback for when the profile
+  fragment was never created this session.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.18 — 2026-12-14
+- Long-press Profile tab switches account (Panel tweaks
+  toggle, default off, preset slot 51): holding the Profile
+  tab >=500ms navigates to the own profile and taps the
+  username header, opening TikTok's own account switcher
+  (the sheet from the reference photo); a quick tap still
+  just opens Profile as usual (click replayed on release).
+  No documented host API for switching exists, so this drives
+  the stock UI with retries and diary/screen-log diagnostics
+  on failure. Profile cell is captured by a gated pass in the
+  panel-labels walk (bottom zone, tab index 3).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.17 — 2026-12-14
+- Stars actually fly straight down now: they previously fell
+  through the generic snow branch whose sway velocity (amp up
+  to ~26dp/s at low freq = ~27dp sideways displacement) made
+  them wander sideways. Rainbow stars now have zero sideways
+  motion; Star rain keeps only a 0.18x sway (a few dp).
+- Video slip fix, root cause: look() cleared hasPicture and
+  lastPlayerBox at the start of every pass, so any transient
+  detection failure (mid-swipe neither page qualifies) left
+  NO suppression zone until the next successful look — slow
+  leaves/stars visibly crossed the video in that window.
+  Zones now persist across failed looks and expire only after
+  3 s without a successful detection (pictureGoodAt, refreshed
+  on player found / frame set).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.16 — 2026-12-14
+- Star weathers always fall straight down now: Fall direction
+  and Wind neither apply nor show for Rainbow stars / Star rain
+  (star rain keeps only its inherent slight sway). Snow keeps
+  directional fall; leaves stay random as before.
+- Leaves/stars/snow no longer slip over the video during feed
+  swipes: overPicture zones get a 24dp safety margin (like
+  rain's len-extended zone), and look() refreshes the picture
+  boxes at most 100 ms stale while the finger is down instead
+  of waiting out lookInterval.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.15 — 2026-12-14
+- Dot-line continuity fixed: the first trail segment now
+  starts at the DOWN point (was one trail step away, leaving
+  the start dot disconnected), and releasing the finger
+  closes the stroke with a final segment + end dot at the
+  release point — in Pin mode the whole chain stays joined
+  after the solid drag strip disappears.
+- "!" badge texts rewritten: they now describe each debug
+  category itself (sounds/filters/pets/quick button/screen
+  log) with no mention of the service dialog or the 7-tap gesture.
+- Rainbow-stars colour now varies continuously with screen
+  height (300deg magenta at top -> 60deg yellow at bottom,
+  small per-particle hue offset) instead of five discrete
+  bands, so stars change colour smoothly while falling.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.14 — 2026-12-14
+- Weather master switch (Weather section, first row, preset
+  bool slot 50, default on): turns off ALL background weather
+  (snow/rain/storm/fog/aurora/drones/matrix/leaves/fireflies/
+  stars) while bursts, pets, filters and logs keep working;
+  the rest of the Weather section hides while it is off
+  (FPS stays visible). needsFrame no longer stays awake for
+  weather that is off.
+- Button bug fixes: unfollow resolve no longer walks the whole
+  decor tree every frame while no avatar is found (150 ms
+  retry cap); snowflake press no longer eats all touches if
+  its ACTION_UP was lost (fresh DOWN resets the consume
+  state); search-plus "+" re-captures the Create button if
+  the captured view detached (bottom bar rebuilt).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.13 — 2026-12-14
+- Star weather split into two modes matching the two reference
+  videos: Rainbow stars (9, pastel filled stars, colour purely
+  by height band, slow drift) and Star rain (10, dense fast
+  mostly-outlined stars, random saturated hue per particle).
+  Colour/Twinkle rows hide in both (existing rules widened).
+- Fall direction (was rain-only) now applies to snow and both
+  star modes too: spawn edge placement extracted to
+  placeAtFallEdge, movement/exit use the direction vector with
+  sway across it. Leaves stay random (down only), fireflies
+  unaffected. The row is renamed Fall direction.
+- Over-video suppression: overPicture now also tests the whole
+  player_view box (lastPlayerBox), not only the adapted frame
+  rect — leaves/stars still flew over the video because the
+  frame-only test missed whenever the frame rect was smaller
+  than the rendered video (or undetected). Player zone is
+  skipped while the picture is clamped by the comments panel,
+  so particles still cover the panel itself.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.12 — 2026-12-14
+- Adopted WhimsyTST 0.8.11 (their 0.8.10 size fixes + 0.8.11:
+  Rainbow stars weather mode 9, footprint-based over-video
+  suppression, nine new behaviour-matching settings in preset
+  int slots 57-65). Own keepCaptureAt throttle reapplied.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.11 — 2026-12-14
+- New weather mode Rainbow stars (9, from the StarsEffect
+  reference videos): five-pointed stars (filled, or outlined
+  every third particle) falling with sway and slow spin;
+  colour is a rainbow by height band plus a per-particle hue
+  offset, cycling as stars fall. Colour and Twinkle rows hide
+  in this mode (they cannot affect it) and twinkle is skipped
+  in the draw even if previously enabled.
+- Over-video suppression now tests the actually drawn
+  footprint (push offsets + draw-scale bumps included), so
+  leaves/stars/fireflies/rain sprites no longer leak over the
+  video edges while streaks were fully suppressed.
+- New settings for existing features (all default to current
+  behaviour, preset int slots 57-65): weather speed % (live
+  vy rescale), bolt frequency %, thunder volume (own slider),
+  fog density % + fog opacity % (density slider finally works
+  in fog mode), drone count 1-7, aurora speed %, burst gravity
+  % (particles/shards/embers), trail spacing dp.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.10 — 2026-12-14
+- Size fixes: mainSize now rescales live particles' rad/len
+  (it was baked at spawn — snow kept the old size for tens of
+  seconds after moving the slider); rain-shape sprites drawn
+  at 2.4x (their rad base is tiny vs streak length); non-dot
+  snow shapes drawn at 1.35x (thin strokes vanished at small
+  sizes). Pet sounds now honour the sound volume slider
+  instead of a hardcoded 0.85.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.9 — 2026-12-13
+- Leaves weather: the Snow Shape row hides again (snow only)
+  and the leaf sprite is now used unconditionally in Leaves
+  mode (mix/emoji shapes no longer leak into it).
+- "!" badges on the section headers that the service dialog toggles
+  (Sounds, Video filters, Tilkayo, Quick button, Screen logs):
+  tapping explains the hidden-by-default mechanism. Where a "?"
+  help badge already exists (Sounds, Video filters) the "!" is
+  drawn LEFT of it as one combined compound-drawable bitmap
+  (no extra view in the host row — that broke the switch in
+  0.6.26); the tap window then shows both texts.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.8 — 2026-12-13
+- "Burst when a comment is sent" is now "Burst when erasing":
+  fires at the caret whenever text in the focused field shrinks
+  (deletions), not only on clearing to empty. Pref key migrated
+  commentburst -> eraseburst (legacy key still read as fallback).
+- Settings sheet re-sorted: new "Panel tweaks" section between
+  Tweaks and Tweaks for TikTok <version> holds everything about
+  the bottom tab bar (Home/Friends/Inbox/Profile: Hide + button,
+  + under search, Hide Inbox badge, Hide Friends tab, own-avatar
+  tab, Hide panel labels, Rename tabs + name rows) and the top
+  strip (Hide Shop tab, Hide Following/For You). Visibility rules
+  for the rename rows moved to the new section (section-scoped!).
+  Also: picture-check interval slider moved from Weather to
+  Config, Haptics toggle moved from Sounds to Tap particles.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.7 — 2026-12-13
+- New weather modes: Leaves (7, flutter-fall with fast tumble,
+  leaf sprite unless Snow Shape is mix/emoji) and Fireflies (8,
+  wandering glowing dots with a sine pulse, colour via the
+  colour choice). FALL options appended; mode/nightWeather
+  clamps widened to 0..8.
+- New tap/trail/typing effects: Confetti (7, coloured fluttering
+  rectangles with drag, random palette per piece) and Bubbles
+  (8, light-blue bubble sprites that rise with buoyancy and
+  wobble, ignoring gravity modes). Both reuse the burst pool
+  via spawnShape/spawnColour overrides; EFFECTS options
+  appended, burst/typing effect clamps widened to 0..8.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.6 — 2026-12-13
+- Removed the name marks (own ★ / followed + via onName): buggy
+  in practice and not worth the hot-path cost. Settings rows and
+  the hook are gone; preset slots 43/44 kept unused.
+- Keep-video-full jerk fixed: the baseline pin now runs on every
+  pre-draw (tickKeepVideoPin) instead of only on layout-dirty
+  tweaks passes — TikTok's shrink/lift animation is transform-only
+  and fired no layout events, so the old pin landed up to a second
+  late. Baseline (re)capture is gated to stable closed state
+  (>1 s closed, >1.2 s after last open) so mid-animation values
+  cannot poison it; pin window extends 1.5 s past the last open
+  sighting to cover closing too. Open detection = cached comments
+  header actually shown (fresh searches throttled, forced on
+  layout changes); scale-1 fallback walk throttled to 300 ms.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.5 — 2026-12-13
+- Eight new opt-in features, ALL default off and preset-backed:
+  thunder rumble delayed after storm bolts (new synth kind,
+  Weather section, thunderstorm only); own-name star and
+  followed-author plus via onName (Tweaks; followed status is
+  captured in onFeed into a lock-free uid map, own uid cached
+  from onAccountChanged/accountId); comment-sent burst when
+  typed text clears in a focused EditText (Typing section);
+  pet chases the dragging finger and 3 quick pet taps burst
+  pink hearts (Tilkayo section); auto night weather 22:00-06:00
+  with a configurable night mode (Weather section, activeMode
+  reset handled in onDraw); pinned Dot-line strokes until a
+  double-tap clears them (Tap particles, effect 5 only);
+  copy/import whole-config code in the Config section
+  (reuses Presets snapshot/encode/parse/apply).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.4 — 2026-12-13
+- Performance only (no new settings/features): idle-sleep
+  needsFrame() fixed — weather gate no longer depends on the
+  snowflake-button toggle (cfg.snowOn), all live-effect arrays
+  (bolts/fog/storm/splashes/rings/explosions/embers/delays)
+  keep the loop awake, idleWake cancelled on detach.
+- Touch offset (window->view) cached until layout change;
+  touch-push uses squared-distance guard before sqrt;
+  sprites drawn via one matrix drawBitmap instead of
+  save/translate/rotate/scale/restore per particle;
+  gyro sensor at SENSOR_DELAY_UI instead of GAME (shake
+  unchanged); settings re-read 250->500 ms; emoji sanitize
+  cached; applyTweaks walk skipped until first use of its
+  toggles; rename length pre-check; screen-log scratch reuse.
+- Sounds/pets off the UI thread: SoundBank files materialize
+  on a worker (expected-length fast path when already on
+  disk), synth PCM16 cached with per-play AudioTrack volume,
+  pet sprite Base64/PNG decode on a worker thread.
+- Bundled WAV sounds converted to ogg (same names/order):
+  SoundBank.java 2.4 MB -> 365 KB, dex 3.6 MB -> 1.7 MB;
+  icon 512 -> 256 px. Verified: ECJ 1.8 compile clean,
+  dex PluginContext refs checked against the previous
+  phone-built dex.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.3 — 2026-12-13
+- Dev dump now shows measured draw fps (fpsDraw, proves the
+  0.8.2 idle-sleep cadence) and per-pass tweak failure counters
+  with the last error (tweakFails/lastPassError).
+- New dev-protocol command presetcheck: snapshot -> apply ->
+  snapshot -> restore round-trip self-check.
+- Haptics toggle (Sounds section, default off, in presets):
+  short vibration on particle explosions and likes.
+- Pets: with petCount>1 each pet gets its own skin (a single
+  pet still follows the skin choice); pets hold umbrellas in
+  rain/thunderstorm weather.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.2 — 2026-12-13
+- Performance: the overlay loop now sleeps (100 ms wake) when
+  nothing is animating instead of invalidating every vsync;
+  TikTok AI detection runs only when its toggle is on (plus a
+  resource-name cache), rename restore uses the tracked map
+  instead of a full tree walk.
+- Cheaper hot paths: boxOf/trackFromEvent reuse location
+  arrays, per-frame clip Paths are shared, drag trail no
+  longer copies the pointer map every frame, synthesized
+  sounds are rendered once and cached, noise tiles are
+  filled in bulk.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.1 — 2026-12-13
+- Credit @openjdk17 link now opens t.me/WhimsyMTP
+  (displayed text unchanged).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.0 — 2026-12-13
+- Characters subtitle now reads "emoji/letters" in all
+  languages (EN/RU/UK).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.71 — 2026-12-13
+- Audit fixes: recaptured avatar bitmap is no longer recycled
+  while other views may still draw it; pet steal failure path now
+  restores the stolen view's visibility and recycles the snapshot.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.70 — 2026-12-13
+- Emoji pref now splits into grapheme clusters (ZWJ sequences,
+  modifiers, flags stay together) instead of raw codepoints —
+  no more loose brown-square fragments from split sequences.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.69 — 2026-12-13
+- Renames: "Emoji character" -> "Characters", snow/rain shape
+  "Emoji" -> "Emoji/Text". The Characters row moved from Weather
+  to Config, above Reset settings (always visible there now).
+- Fix: emoji glyphs are fit into their sprite box (no more edge
+  clipping), heart sprite margin fixed.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.68 — 2026-12-13
+- Renames: EN "Snowflake Button" / "+ under search"; RU saver,
+  inbox badge and panel-labels titles reworded.
+- Emoji pref now holds up to 5 glyphs; each emoji particle falls
+  as a random one of them. Rain/storm sprites no longer stretch
+  vertically (all forms draw unscaled).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.67 — 2026-12-13
+- Hide panel labels now hides only the four bottom rename rows;
+  Following/For You rename rows stay (top labels are not hidden).
+- Rename defaults are the original TikTok names now: enabling
+  Rename alone changes nothing until you write your own names.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.64 — 2026-12-13
+- Multi-touch tap particles: each finger now has its own
+  down/drag/trail/dot-line state and fires its own burst, so
+  particles no longer teleport between fingers (touchPush follows
+  the lead/first pointer).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.66 — 2026-12-13
+- Story avatar alignment actually applies now (ancestor guard
+  removed; alignment also runs for already-hidden Friends label).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.65 — 2026-12-13
+- Friends-tab story avatar is now aligned with the other tab icons
+  when panel labels are hidden (TikTok raises it above the row).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.49 — 2026-12-12
+- Snowflake size now derives from the anchor width (eye case was
+  too small vs LIVE); feed classification needs two consecutive
+  non-feed passes to clear the cached box (mid-swipe blink fix).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.63 — 2026-12-13
+- Fix: snowflake button stayed gone after closing comments —
+  the retained closed panel's header matched the raw search
+  forever. The comments fast-path now requires the header to be
+  shown and on screen.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.62 — 2026-12-12
+- Snowflake button now disappears immediately when the comments
+  panel opens (was lingering ~2.5 s on the cached box).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.61 — 2026-12-12
+- Snowflake button: profile-stats detection also counts the
+  singular "Follower"/"Подписчик" labels, so other people's
+  profiles suppress it too.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.60 — 2026-12-12
+- Fix: snowflake button could vanish for good after visiting
+  someone else's profile — the retained off-screen profile
+  fragment poisoned feed classification. Classification matches
+  now require on-screen boxes.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.59 — 2026-12-12
+- Snowflake button: eye view is re-found on demand (throttled)
+  when the cached one goes stale (top-bar rebuilds on photo
+  posts/flips), and the feed-player gate is gone (it blanked the
+  button on photo-mode videos).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.58 — 2026-12-12
+- Credit link verified working (opens Telegram); tap
+  diagnostics removed, failure logging kept.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.57 — 2026-12-12
+- Credit link now uses OnClickListener + down-coord hit-test
+  (touch-up/clickable-span callbacks are intercepted by the host
+  sheet container).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.56 — 2026-12-12
+- Diagnostics for the credit touch listener (entry + offset logs).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.55 — 2026-12-12
+- Credit link now uses a touch hit-test (ClickableSpan clicks did
+  not fire inside the host sheet).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.54 — 2026-12-12
+- Diagnostics for the credit-link tap (diary log on click/failure).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.53 — 2026-12-12
+- Stored snowaction=4 (removed Restart option) now maps back to
+  All particles instead of clamping onto Screen logs.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.52 — 2026-12-12
+- Credit line: @openjdk17 is now a link opening t.me/openjdk17.
+- Snowflake hold-to-restart moved out of Snowflake action into
+  its own "Hold snowflake to restart TikTok" toggle (off by
+  default; with it off, holding behaves like a normal tap).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.51 — 2026-12-12
+- Holding the snowflake for ~0.6 s restarts TikTok (any action
+  mode); new Snowflake action option "Restart TikTok (hold)"
+  (tap does nothing). Option lists remain registration-time fixed.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.50 — 2026-12-12
+- Renamed the snowflake choice to "Snowflake action", shortened
+  "All particles" label, and added a hidden fourth action —
+  toggling screen logs — available only when the Debug logs
+  section is enabled in the service dialog.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.48 — 2026-12-12
+- Snowflake button no longer blinks out while flipping feed
+  videos: the last good box is reused for up to 1.5 s during pager
+  crossfades while the screen still classifies as feed.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.47 — 2026-12-12
+- Snowflake button no longer blinks out while flipping feed
+  videos: visibility/alpha gates relaxed to 0.25 (settled hidden
+  fragments still give 0).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.46 — 2026-12-12
+- Snowflake button is now strictly feed-only: other-tab signs
+  (own-profile marks, profile stats row, Friends/Inbox titles)
+  suppress it, since the eye slot exists on those screens too.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.45 — 2026-12-12
+- Snowflake button is now truly feed-only: it also requires the
+  feed video player on screen (the eye slot exists on Profile too,
+  which anchored the button there).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.44 — 2026-12-12
+- Snowflake button: smaller than the eye/LIVE badge above it,
+  thinner/shorter off-state slash, and it no longer leaks onto
+  Profile/Friends via the cached feed eye (alpha+on-screen gate).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.43 — 2026-12-12
+- Snowflake button now also anchors to the LIVE badge (plain
+  top-left ImageView) when LIVE replaces the eye; still feed-only
+  (search screens suppressed by the top search field).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.42 — 2026-12-12
+- Snowflake button: hidden on search screens (top search field
+  gate), anchored also by a LIVE indicator when LIVE replaces the
+  eye, level-aligned with the search plus, shadow softened.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.41 — 2026-12-12
+- Snowflake button is feed-only now: the eye search is limited to
+  the very top strip, so the lower eye on the Friends tab no longer
+  anchors it there.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.40 — 2026-12-12
+- Snowflake button no longer leaks onto Friends/Inbox/Profile
+  screens via the cached feed eye view: it draws only while the
+  eye itself is shown and on screen.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.39 — 2026-12-12
+- Snowflake button fixes: it is anchored to the actual eye
+  (TikTok's Dimming toggle) — centered under it, slightly smaller,
+  and gone everywhere else (Friends/Inbox/Profile no longer show
+  it via the old fixed fallback spot).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.38 — 2026-12-12
+- Fix: snowflake "All particles" mode now also suppresses the
+  background weather itself (previously only bursts).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.37 — 2026-12-12
+- Snowflake off-state slash made bigger/prominent like the
+  reference crossed-out snowflake.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.36 — 2026-12-12
+- Search plus moved closer to the magnifier, fill removed.
+- New Tweaks snowflake button under the eye icon: tap toggles
+  weather only or all particle effects (tweaks untouched) per the
+  new "What the snowflake turns off" choice; crossed-out while off.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.35 — 2026-12-12
+- Search plus is now much smaller and ringed: a white circle outline
+  with a plus inside (dark translucent fill), capped at 24dp.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.34 — 2026-12-12
+- New Tweaks toggle under Hide + button: a small "+" under the
+  search icon (only with the big create button hidden) that opens
+  video creation when tapped.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.33 — 2026-12-12
+- Fix: the tab avatar could be overwritten by a random feed
+  author's picture. Own-profile detection and header candidates now
+  require actually-shown views (hidden sibling fragments in
+  MainActivity no longer count as "on own profile").
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.32 — 2026-12-12
+- Removed the avatar shape choice: the Profile tab avatar is now
+  always the plain square picture, static (nothing rotates).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.31 — 2026-12-12
+- Avatar capture now takes the inner picture (smallest photo-like
+  candidate), so Square no longer shows the wavy header frame.
+- Spinning shape: the picture stays still, only a dashed ring
+  around it rotates.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.30 — 2026-12-12
+- Fix: avatar recapture latches only when the attempt actually
+  refreshed the bitmap, so a still-loading header retries on the
+  same visit instead of keeping the previous avatar.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.29 — 2026-12-12
+- Fix: avatar recapture only latches after a successful capture, so
+  a still-loading header image retries on later passes instead of
+  waiting out the 2-minute refresh.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.28 — 2026-12-12
+- Profile avatar is recaptured on every entry to your own profile
+  (and refreshed every 2 minutes while there), so avatar/account
+  changes no longer leave a stale picture.
+- New "Avatar shape on tab" choice: Square / Circle / Circle
+  spinning (slow rotation, like a spinning avatar badge).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.27 — 2026-12-12
+- Profile avatar icon now also sticks in the unselected tab state
+  (bitmap re-asserted per frame; TikTok swaps the drawable on
+  selection changes).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.26 — 2026-12-12
+- Avatar capture now scores candidates by photo-likeness (opaque +
+  colourful) and retries until the real image loads, instead of
+  grabbing the decorative frame or a flat placeholder.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.25 — 2026-12-12
+- Avatar capture no longer grabs a video-grid thumbnail: the header
+  search is limited to the top strip (avatar side first).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.24 — 2026-12-12
+- Profile icon lookup falls back to searching the tab cell subtree
+  when the label itself is hidden (GONE labels have no box to locate
+  the icon by).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.23 — 2026-12-12
+- Avatar header search widened (deeper tree walk, drawee views,
+  looser size bounds) after diagnostics showed the mark matched but
+  the header avatar view did not.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.22 — 2026-12-12
+- Diagnostics: avatar capture stages now log to the diary via
+  `diagLog` (also used for SnowView load() errors).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.21 — 2026-12-12
+- Avatar capture fixes: own-profile detection also accepts the
+  TikTok Studio entry; the avatar pass now runs before the label
+  hiding pass and remembers the Profile label→icon pairing, so it
+  still works when the label itself is hidden.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.20 — 2026-12-12
+- Avatar capture also accepts the Edit-profile mark as a content
+  description (new profile header uses a pencil icon, no text);
+  icon centering under hidden labels strengthened slightly.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.19 — 2026-12-12
+- Hide panel labels now centers the tab icons in the freed space
+  instead of leaving a gap under them.
+- New Tweaks toggle above it: replace the Profile tab icon with your
+  own TikTok avatar (captured from your profile header once you visit
+  your own profile).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.18 — 2026-12-12
+- New Tweaks toggle above Rename panel buttons: hide the bottom
+  panel's tab labels (icons only). While it is on, all rename rows
+  are hidden.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.17 — 2026-12-12
+- Reset settings now guarantees a TikTok restart (relaunch intent +
+  alarm fallback + process kill): the host never re-syncs built
+  switch/slider views after a prefs clear, so without a fresh process
+  the sheet kept showing stale "on" switches after a reset.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.16 — 2026-12-12
+- Fix: after Reset settings (or a Language change) cfg language could
+  diverge from the language the settings sheet was registered in; the
+  visibility pass missed its marker, exited silently and left every
+  conditionally-hidden row visible. The pass now detects the sheet's
+  own language from the marker title.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.15 — 2026-12-12
+- Weather toggle "Push particles with finger": holding/dragging a
+  finger pushes snow, rain, thunderstorm and weather fog aside
+  (swipes shove them sideways too); they spring back after release.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.14 — 2026-12-12
+- New secret "Screen logs" category (revealed by the Debug logs
+  switch in the service dialog): shows the plugin log over the video —
+  full log / errors / warnings / errors+warnings, bottom-up or
+  top-down, 3–20 lines. Every diary line is mirrored into the feed.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.13 — 2026-12-12
+- New seventh tap effect "Glass": a jagged crack web radiates from
+  the tap point and triangular shards fly out, fall and bounce off
+  the screen edges. Also available for typing.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.12 — 2026-12-12
+- Explosion tap effect restored to real explosions; the dot/line
+  behaviour is now its own sixth tap effect ("Dot line", also
+  available for typing) instead of replacing Explosion.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.11 — 2026-12-12
+- Explosion tap/drag: while dragging, a solid thin strip now runs
+  straight from the drag-start dot to the finger dot (on top of the
+  fading path segments).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.10 — 2026-12-12
+- Fix: unfollow minus could still appear on authors the user does
+  not follow. Author matching by avatar description is now tiered
+  (exact > prefix > contains), and the pixel fallback is one-sided:
+  a detected + badge means definitely not following, while no
+  detection now means "unknown" (button stays hidden) instead of
+  guessing "following".
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.9 — 2026-12-12
+- Fix: unfollow minus could still appear on a search-result video's
+  author (detail pager avatar not in the feed author cache, and its
+  + badge only fills the top half of the pixel-check zone). The
+  badge detector now also requires the badge's white core at the
+  avatar's bottom centre.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.8 — 2026-12-12
+- Rain direction row now hides while "Wind from phone tilt" is on.
+- Fix: the unfollow minus no longer appears on search/profile
+  avatars — it only resolves on the feed pager avatar now (those
+  avatars have no follow badge, which the pixel fallback misread
+  as "following").
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.7 — 2026-12-12
+- Rain direction setting (down/up/left/right/both diagonals) for
+  rain+thunderstorm: spawn edge, motion, streaks and sprite rotation
+  follow the chosen vector.
+- Explosion tap effect is now minimal: a tap leaves one small dot,
+  a drag draws a thin fading line with dots at both ends (drone
+  shoot-down still explodes the drone itself).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.6 — 2026-12-11
+- Developer mode also listens on loopback TCP 127.0.0.1:27183 with
+  the same command protocol (in-app AI shells cannot write TikTok's
+  external cache, but loopback sockets cross the sandbox boundary).
+  The file channel stays for humans/PC.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.5 — 2026-12-11
+- Developer mode in the service dialog (off by default): while on, the
+  plugin polls whimsy_dev/dev_commands.txt in its external cache dir
+  and executes set/get/dump/burst/shake/weather/petstate commands,
+  replying to the diary ("dev> ...") and dev_log.txt — AI tooling can
+  drive settings without tapping through the sheet.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.4 — 2026-12-11
+- Turning a hidden category off in the service dialog now also resets
+  that category's settings to defaults (Sounds, Video filters,
+  Tilkayo, Quick button), so re-enabling starts from scratch.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.3 — 2026-12-11
+- Power/memory hygiene: author capture in onFeed now runs only while
+  the unfollow button is on; the pet sprite and video-filter bitmaps
+  are recycled when their features are turned off instead of staying
+  resident.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.2 — 2026-12-11
+- New Matrix weather (mode 6): falling glyph columns with its own
+  settings (code colour incl. rainbow, glyph size, rain speed, column
+  density, glyph flicker). Like other weather it stays off the video
+  frame unless "Particles over video" is on.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.1 — 2026-12-11
+- Fix: the Sounds section's "Tap sound" toggle disappeared when the
+  pet was off — the pet tap-sound visibility rule matched by title
+  text alone and collided with it. Title-keyed pet rules are now
+  scoped to the Tilkayo section.
+- AI_NOTES audited against the current code.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.0 — 2026-12-11
+- Version counter reset to 0.7.0 (the entries below are the previous
+  0.7.0-0.9.3 run); patch increments from here until a substantial
+  feature lands.
+- Quick button is back in the main sheet as its own category, hidden
+  by default and toggled from the service dialog like Sounds/Tilkayo;
+  its service-dialog cycle line was removed.
+- Version text under the credit now reads "Whimsy <version>".
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.9.3 — 2026-12-11
+- Fix: rows whose visibility rule returns "leave alone" (pet master
+  toggle, Video filter choice, Like/Swipe sound toggles) no longer stay
+  hidden after their category is re-shown within the same sheet session.
+- Service dialog: removed the duplicate Functions switches; category
+  show/hide toggles remain there, functions live in their sections.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.9.2 — 2026-12-11
+- Sounds section restored to its pre-0.7.0 place in the main sheet
+  (between Typing and Tweaks, as in the 0.6.37 save); it stays hidden
+  by default and is enabled from the service dialog like the other two.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.9.1 — 2026-12-11
+- Sounds / Video filters / Tilkayo sections are now hidden from the
+  main settings sheet by default; they are toggled (with their main
+  functions) from the service dialog, which is now scrollable.
+- Service dialog entry moved: the version is plain text under the credit
+  line (7 taps on the text itself, no settings row).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.9.0 — 2026-12-11
+- Tilkayo category moved above Video filters.
+- Pet upgrade: up to 5 pets at once, per-action sound choices (spawn /
+  steal / tap; Off + synth + files + URL sounds; spawn defaults to the
+  fiji-meow clip), stolen buttons carried at natural size while the pet
+  races around; grab the carried element with your finger and the pet
+  chases it (catch = it re-steals), release returns the button; drag
+  and throw the pet itself (it bounces like a jumper); speech-bubble
+  phrases, stay-off-video clamp, optional self flip/like actions, and
+  a steal-frequency setting.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.8.0 — 2026-12-11
+- Video filters category moved below "Tweaks for TikTok <version>".
+- New "Tilkayo" pet category (below Video filters): a serval pet that
+  roams the interface by hopping between clickable UI elements, with
+  speed/size/skin settings (11 outfits baked into the dex), optional
+  meow sounds, and optional button stealing (snapshot-carry: the real
+  button hides for a few seconds while the pet carries its picture).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.1 — 2026-12-11
+- "?" help badge on the Video filters section header (same as Sounds);
+  its RU/UK help text is a single one-word joke at the owner's request.
+- Sounds section moved below "Tweaks for TikTok <version>".
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.7.0 — 2026-12-11
+- New "Video filters" category above "Tweaks for TikTok <version>":
+  Noise / CRT / VHS overlay effects drawn over the feed video frame
+  (clipped to the picture) with a strength slider.
+- Sounds section moved under Video filters (now between Video filters
+  and Tweaks for TikTok).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.40 — 2026-12-11
+- Unfollow button gets its own "Unfollow check interval" slider
+  (100-2000 ms, default 700, shown only with the toggle on): how often
+  the follow state of the current author is rechecked.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.39 — 2026-12-11
+- Unfollow button restyled to match the native follow badge: accent-coloured
+  circle centred on the avatar's top edge (mirror of the + at the bottom),
+  and its position now recomputes every frame from the cached avatar so it
+  sticks to the avatar while paging instead of snapping at look ticks.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.38 — 2026-12-11
+- New "Tweaks for TikTok <version>" settings category (titled with the
+  running TikTok version) with an "Unfollow button" toggle (default off):
+  a round minus button above the feed author avatar for authors you
+  follow; tapping it unfollows directly via TikTok's IFollowService
+  (no profile opening). Follow state comes from the onFeed author model.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.37 — 2026-12-11
+- Drone shoot-down is now opt-in: new "Drone shoot-down" toggle in Weather
+  (default off, shown only for Explosion effect + Drones weather +
+  Shahed/Bomb drone). Tapping a drone no longer shoots it down unless the
+  toggle is on.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.36 — 2026-12-11
+- Video check interval slider (100–2000 ms, default 700): lower is snappier
+  tab transitions, higher is cheaper.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.35 — 2026-12-11
+- Emoji shape for snow, rain and bursts: pick any emoji in Weather
+  (row appears with the Emoji shape selected), rendered in its own colours.
+- Optimisations: cached density, scratch matrices in transformedBox,
+  cached comments header and inbox tab, allocation-free filter cache.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.34 — 2026-12-11
+- Typing section moved above Sounds.
+- New Config category at the bottom: reset all settings to defaults
+  (with confirmation) and clear the sound cache / downloaded sound files.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.33 — 2026-12-11
+- Removed the WebView help page entirely (file, service dialog line, opener);
+  it earned nothing in a simple plugin.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.32 — 2026-12-11
+- Removed feed scroll animation settings entirely (never worked reliably);
+  Typing section stays.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.31 — 2026-12-11
+- Fix feed animations: switching from a custom effect back to a host one
+  no longer clobbers the host transformer; debug now reports the pager
+  transformer state and applies are logged.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.30 — 2026-12-11
+- Typing burst is its own section now: master toggle, own effect, size,
+  speed, per-letter count and colour (independent of burst settings).
+- Custom feed scroll animations above the host list: Flip, Carousel,
+  Zoom in, Slide fade (own PageTransformer proxy on the feed pager).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.29 — 2026-12-11
+- Feed scroll animation choice (none/cube/depth/stack/zoom out/tilt/fade)
+  applied through MargyT's own FeedScroll; defaults to the host's current
+  effect so nothing changes until you pick one here.
+- Typing burst toggle: particles spark at the caret for each new letter.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.28 — 2026-12-11
+- Sounds "?" badge moved right after the section inscription (header wraps
+  its text width so the compound badge hugs the word).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.27 — 2026-12-11
+- Help badges are compound drawables again (inserting a view into the
+  host row broke the switch); the Sounds badge now sits right after the
+  section inscription instead of at the far right edge.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.26 — 2026-12-11
+- Keep-video "?" badge is now a separate round icon view in the row, just
+  left of the switch and level with it (instead of a compound drawable).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.25 — 2026-12-11
+- Keep-video help mark is now the same generated round "?" badge icon as
+  the Sounds section (compound drawable on the row title), not a text suffix.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.24 — 2026-12-11
+- "?" help mark on the Keep video full-size row: honestly warns it works
+  poorly and jitters.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.23 — 2026-12-11
+- New Tweaks toggle "Keep video full-size in comments": separate from
+  transparency; pins the player chain transforms captured with comments
+  closed, so the video neither shrinks nor lifts while comments are open.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.22 — 2026-12-11
+- Comments opacity slider now sits directly under Transparent comments.
+- Quick button moved from the sheet into the service dialog (tap to cycle).
+- Transparent comments also un-shrinks the video (player scale pinned to 1
+  while comments are open), so videos fill the screen behind the panel.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.21 — 2026-12-11
+- Debug now shows current video id/date and account id (official API).
+- Quick button choice: floating offer button on TikTok screens (copy video
+  link / shatter interface / test burst).
+- Sounds: add a sound from a URL (appears in choices after restart).
+- Transparent comments retry, MargyT CommentStyle way: alpha slider on the
+  comments panel background found via its header, original restored on off.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.20 — 2026-12-11
+- Shake force slider (150–400% of g, visible only with Shake to shatter on):
+  higher means you have to shake harder to trigger Rubble.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.19 — 2026-12-11
+- New Tweaks toggle "Shake to shatter interface": a deliberate shake turns
+  MargyT's own Rubble on (interface pieces fall and roll, video untouched),
+  a second shake puts everything back. Also testable from the service dialog.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.18 — 2026-12-11
+- New Tweaks toggle "Hide Friends/Music button": hides the whole Friends
+  (Music) tab cell; with Rename on, its rename row disappears too.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.17 — 2026-12-11
+- New Weather toggle "Particles over video": main snow/rain particles (and
+  drop splashes) also draw over the video frame itself.
+- All Tweaks toggles now default to off (saved values are kept as they are).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.16 — 2026-12-11
+- New Tweaks toggle "Hide top tabs": hides Following/For You in the top
+  strip; with Rename on, their rename rows disappear from the sheet too.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.15 — 2026-12-11
+- Help page moved from the settings sheet into the service dialog (7 taps on
+  the version row); the sheet row is gone.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.14 — 2026-12-11
+- Easing curves (Ease.java) in burst/ring/explosion/splash animation.
+- Ring-effect tap bursts draw through the tapped view's ViewOverlay when
+  possible (canvas ring fallback kept).
+- Help page row above the version: static HTML guide in a WebView window
+  (text fallback if WebView fails).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.13 — 2026-12-11
+- Tweaks passes are now layout-driven (dirty flag from OnGlobalLayout)
+  instead of a 250 ms timer; settings-sheet windows are found via the
+  public WindowInspector API with reflection fallback; player detection
+  ignores non-active pager pages mid-swipe.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.12 — 2026-12-11
+- Tweaks/rename/badge passes now run from OnPreDraw (no one-frame flash of
+  originals) with an 8-error self-mute budget.
+- Frame rate choice (full/30/15 via vsync frame-skip), battery-saver freeze,
+  wind from phone tilt.
+- Rain sprites tumble through keyframe angles; new "Accent mix" colour
+  (harmonious accent variants); Hide TikTok AI hardened with fallback
+  label/zone signals besides the entry name.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.11 — 2026-12-11
+- Fix empty side strips beside inset frames with comments open: the video
+  surface lives inside player_view (the adapted wrapper next to it is
+  empty), and TikTok shrinks the player via scale transforms — the picture
+  rect now uses the surface inside the player with transforms applied.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.10 — 2026-12-11
+- Picture rect now uses the actual content leaf inside the adapted
+  wrapper, so letterbox side bars next to landscape frames get particles.
+- Rain Shape gains Stars, Hearts and Snowflakes (stretched snow sprites
+  falling as rain).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.9 — 2026-12-11
+- Comments panels headed plain "Comments/Комментарии/Коментарі" (no count)
+  now also free the panel area from video suppression.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.8 — 2026-12-11
+- Fix particles drawn over photo/landscape posts: the adapted wrapper is
+  now searched only inside the chosen on-screen player (a neighbouring
+  pager page's wrapper no longer wins), with fallback to the player leaf
+  when the wrapper is too small to register.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.7 — 2026-12-11
+- Picture detection prefers the adapted video wrapper anywhere in the
+  tree (actual frame, not whole player_view) and stops suppressing
+  particles below the comments panel top, so comments area gets particles
+  again while the visible video frame stays clean.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.6 — 2026-12-11
+- Picture detection also ignores views faded out via ancestor alpha and
+  mostly-transparent bitmap backgrounds (false positives on other tabs);
+  service dialog shows player/adapted-wrapper boxes separately.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.5 — 2026-12-11
+- Picture detection now uses the adapted video wrapper (actual frame)
+  instead of the whole player_view, ignores alpha-0 and drawable-less
+  media views, and refreshes immediately on tap (tab switches no longer
+  leave a stale empty rect for ~1 s; look throttle 1200→700 ms).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.4 — 2026-12-11
+- Shoot-down mode: with Explosion effect + drones weather + Shahed/bomb
+  drone shapes, tapping/swiping through a drone detonates it (big chained
+  explosion); the wreck spins down smoking and a fresh drone respawns.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.3 — 2026-12-11
+- Fix drone transparency: Paint.setColor was resetting alpha after
+  setAlpha in the new drone shapes; alpha now applies per-shape correctly.
+- Twinkle toggle and colour hidden for fog/aurora/drones weather (no main
+  particles there). Help "?" badge now uses the app accent colour and is
+  smaller, lower and further from the right edge (text level).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.2 — 2026-12-11
+- Drone opacity now follows the Particle transparency slider directly
+  (the hardcoded visibility floor is gone).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.1 — 2026-12-11
+- Fix: selecting Drones weather incorrectly fell back to snow (the 0.6.0
+  migration remap treated the new drones index 5 as old random).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.6.0 — 2026-12-11
+- Random weather removed entirely (option, Weather cycle slider and the
+  cycling logic); drones are now weather index 5 (old random value falls
+  back to snow, old drones value 6 remaps to 5).
+- Shahed nose now overlaps the fuselage spine with a thin seam ring
+  instead of a detached-looking gap.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.5.20 — 2026-12-11
+- Colour choice hidden for aurora and drones weather (it changed nothing).
+- Shahed drone now has the long pointed nose from the reference photo.
+- Explosion effect upgraded: chain of delayed secondary blasts, flickering
+  fireball, dust ring, second smoke puff, ember trails and debris chunks.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.5.19 — 2026-12-11
+- Drone weather renamed per language (RU БпЛА / UK Шохід) and gains a
+  Drone Shape setting: regular drone, Shahed delta wing, bomb-carrying
+  drone and the blue-yellow barrel plane.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.5.18 — 2026-12-11
+- New tap effect: Explosion (flash, layered fireball, shockwave ring,
+  rising smoke and flying embers) on tap bursts and finger trail.
+- Choice option labels now start with a capital letter in all languages.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.5.17 — 2026-12-11
+- Fog weather no longer draws over the video (clipped outside the picture
+  like aurora).
+- New weather type: drones — little quadcopters with spinning rotors and
+  blinking lights drift across the background (also outside the video);
+  included in random weather cycling.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.5.16 — 2026-12-11
+- Removed Transparent comments and Full-size video in comments entirely
+  (settings, code and docs); they did not work reliably against TikTok's
+  comments panel/player scaling.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.5.15 — 2026-12-11
+- Full-size video in comments also scales the player up to fill the screen
+  when TikTok shrinks its adapted wrapper for landscape videos, and panel
+  backgrounds are re-cleared every frame (TikTok re-applies them on bind).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.5.14 — 2026-12-11
+- Fix Full-size video in comments: TikTok re-shrinks the adapted wrapper
+  on its own layouts, so the pin now re-applies every frame while comments
+  are open (and saved original LayoutParams are copied, not aliased).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.5.13 — 2026-12-11
+- Tweaks: Transparent comments clears the comments panel container
+  backgrounds so the full-size video behind it shows through; Full-size
+  video in comments keeps the adapted video wrapper at player height
+  while comments are open. Both restore automatically when off/closed.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.5.12 — 2026-12-11
+- Help marks on sections are now a round "?" badge icon at the right edge
+  of the header row (generated in code), tap opens the info window.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.5.11 — 2026-12-11
+- Help marks: titles listed in Plugin HELP registries get a "?" suffix in
+  the sheet; tapping the title opens an info window with the configured
+  text. First entry: the Sounds section ("very bad — don't turn it on").
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.5.10 — 2026-12-11
+- Custom sounds: drop .wav/.ogg/.mp3 files into the sounds/ folder next to
+  the plugin source; gen_sounds.py embeds them into the dex (the .mtp
+  format forbids extra files) and they appear in per-action sound choices
+  under each sound toggle (each toggle now picks its own sound).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.5.9 — 2026-12-11
+- New Sounds section: synthesized tap pop, like chime (double-tap or the
+  heart button zone) and swipe whoosh sounds, no audio files needed, plus
+  a volume slider. All off by default.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.5.8 — 2026-12-11
+- Rename panel buttons moved below Hide Inbox badge; when enabled, six
+  rows appear under it to edit each tab's name (dialog, prefilled with the
+  current name; defaults are the playful standard names per language).
+  Custom names stored in tabname0..5 prefs, not part of presets.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.5.7 — 2026-12-11
+- Tweaks: Rename panel buttons toggle renames Home/Friends/Inbox/Profile
+  (bottom panel) and Following/For You (top centre) with playful names in
+  the plugin language; originals restored when switched off.
+- Tweaks: Hide Inbox badge toggle hides the small message-count dot/number
+  over the Inbox tab icon; restored when switched off.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.5.6 — 2026-12-10
+- Fixed missing particles on Inbox/Search/Profile tabs: the feed's
+  player_view stays laid out in the pager on other tabs and was treated as
+  the on-screen video, suppressing weather everywhere. Picture detection
+  now only counts views actually shown (`isShown` + global visible rect);
+  real feed video is still avoided. Service dialog shows the detected picture.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.5.5 — 2026-12-10
+- Thunderstorm bolts now fork (branch strokes), plus a Lightning flash
+  toggle (thunderstorm only).
+- Rain drops mode spawns splash rings where drops land (outside picture).
+- Wind gusts toggle: wind strength slowly swells and dies.
+- New weather types: fog (drifting ambient fog banks) and aurora (glowing
+  ribbons clipped outside the video), plus random weather that cycles
+  through all five every N seconds (Weather cycle slider).
+- New tap effect: Ring (expanding shockwave), and a separate Trail density
+  slider for the finger trail (was burstCount/6 or /10).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.5.4 — 2026-12-10
+- Snow section renamed to Weather; Fall renamed to Weather Type with three
+  options: snow, rain, thunderstorm (rain plus ambient lightning bolts and
+  a brief flash, drawn outside the video picture; new Lightning colour
+  setting shown only for thunderstorm).
+- Shape split by weather: Snow Shape (existing forms, snow only) and
+  Rain Shape (stripes or drops, rain/thunderstorm only).
+- Conditional hiding expanded accordingly (see AI_NOTES §4 recipe).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.5.3 — 2026-12-10
+- Settings that currently change nothing are now hidden in the sheet:
+  twinkle colour without twinkle, shape in rain mode, burst children when
+  the master burst toggle is off, burst anywhere without tap burst, and
+  the effect-dependent rows (shape/speed/behaviour only for particles,
+  size hidden for lightning, force hidden for fog and for trail-only
+  particles). Host has no visibility API, so rows are toggled in the
+  sheet window itself; all rows stay registered and values are untouched.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.5.2 — 2026-12-10
+- Settings sheet rows sorted inside each section by control type:
+  toggles first, then sliders, then choices (Snow and Tap particles;
+  Tweaks is all toggles already, My presets are action rows).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.5.1 — 2026-12-10
+- Tap effect setting moved directly under Burst anywhere in the settings
+  sheet (registration order only; same key/behaviour).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.5.0 — 2026-12-10
+- Removed shake-to-shatter entirely (listener, toggle row, debug telemetry);
+  preset bool slot 8 is now unused.
+- Added burst force slider (20..300%, tap-burst initial velocity) and a tap
+  effect setting: Particles / Lightning (jagged bolts from the tap point) /
+  Fog (soft expanding puffs at tap and along the finger trail).
+- Main and burst size sliders now go up to 400%.
+- New particle forms: rings, triangles, pluses (11 kinds total, mix covers all).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.4.12 — 2026-12-10
+- Shake detector retune after reports that shaking did nothing: vector-diff
+  speed instead of axis-sum (no cancellation between axes), updated on every
+  event with only a 10 ms diff clamp (no 100 ms sampling gate), threshold
+  1800, cooldown 1200 ms, SENSOR_DELAY_GAME sampling. Service dialog now also
+  reports shakeListening and the peak observed shake speed (shakePeak).
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.4.11 — 2026-12-10
+- Fixed shake-to-shatter trigger for the host's custom M3Switch (a plain
+  View with its own performClick override, not a CompoundButton): the
+  switch is now matched by content description + Switch class and toggled
+  via performClick(). Removed the ineffective Test shake debug button.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.4.10 — 2026-12-10
+- Shake to shatter: shaking the phone toggles MargyT's "Shatter the
+  interface" switch when its settings page is open (accelerometer shake
+  detection in Plugin, switch found by content description and clicked).
+  Toggle in Tweaks, default on; also a "Test shake" button in the service dialog.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.4.9 — 2026-12-10
+- Tweaks can now also hide the Shop tab (top, by "Shop"/localized content
+  description in the top 20%) and the TikTok AI (Tako) floating button
+  (bottom right, by resource entry name "z1s" in this TikTok build —
+  fragile across TikTok updates, fails silent). Both toggles default on,
+  live in Tweaks after Hide + button, and are part of preset snapshots.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.4.8 — 2026-12-10
+- New "Tweaks" section above Language in the settings sheet; the create
+  button toggle moved there from Snow and renamed to "Hide + button"
+  (localized RU/UK equivalents). Same prefs key, behaviour unchanged.
+- Model: Muse Ember 1.1 Free (opencode/muse-ember-1.1-free)
+
+## 0.4.7 — 2026-12-10
+- Turning the Create button toggle off now restores the button live
+  (the same periodic search sets it VISIBLE again instead of leaving
+  it GONE until TikTok recreates the tab bar).
+
+## 0.4.6 — 2026-12-10
+- Removed the frame limit setting entirely (any limit made particles
+  flicker badly; the gate and its setting are gone, preset slot 6 is now unused).
+- Added "Create button" toggle (default on): hides TikTok's centre +
+  tab-bar button by content description (Create / localized variants) in
+  the bottom area; the remaining tabs redistribute in the LinearLayout.
+  Included in preset snapshots as bool index 5.
+
+## 0.4.5 — 2026-12-10
+- My presets section moved to the very top of the settings sheet (first
+  section, above Snow). Saved presets now register there on plugin start;
+  presets created during a session still append at the sheet end until
+  the plugin restarts (host has no insert-at-position API).
+
+## 0.4.4 — 2026-12-10
+- Preset export/import via clipboard: "Copy presets" copies all user presets
+  as one encoded string; "Import presets" pastes such a string back
+  (merge by name). Encoding/parsing refactored into Presets.encode/parse;
+  parse now trims lines/tokens and defaults burst/tap/trail to on for
+  incomplete imported lines.
+- Whole-code audit pass: no other changes needed; verified live (below).
+
+## 0.4.3 — 2026-12-10
+- Background twinkle is now smooth: half-speed sine (1.1 rad/s instead of 2.2),
+  per-particle exponential smoothing, gentler alpha range (0.72..1.0),
+  colour blend quantized to 31 steps instead of 15.
+- Service dialog now also reports the last screen name (onScreen hook from the
+  MargyT docs), next to live view count and sensor presence.
+- history.txt restarted from this version; all pre-0.4.3 entries removed.

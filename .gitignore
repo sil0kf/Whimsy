@@ -1,0 +1,9 @@
+# Built artifacts (rebuilt by Margy Code, published as GitHub Releases)
+*.mtp
+*.dex
+*.class
+
+# Local build/temp output
+*.tmp.*
+__pycache__/
+.DS_Store
